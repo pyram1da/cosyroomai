@@ -1,0 +1,10 @@
+/data_for_context_delete_later/
+/tmp/
+/node_modules/
+/.idea/
+/.vscode/
+/.env*
+*.log
+__pycache__/
+Thumbs.db
+.DS_Store
