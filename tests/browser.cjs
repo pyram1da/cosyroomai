@@ -7,7 +7,9 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const index = path.resolve(process.argv[2] || path.join(__dirname, '../index.html'));
-const base = path.dirname(index);
+// Single-file release builds have no assets directory. Use source photos
+// as user-selected upload fixtures there, never as application resources.
+const base = process.argv[4] ? path.resolve(process.argv[4]) : path.dirname(index);
 const digits = s => Number(s.replace(/\D/g, ''));
 
 async function exercise(browser) {
