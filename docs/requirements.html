@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Cosy Room AI — требования к MVP</title>
+<style>
+  /* В Chrome или Edge выберите A4, масштаб 100%, поля «Нет», печать фона. */
+  @page { size: A4; margin: 0 }
+  :root { --ink:#24352f; --pine:#204e40; --clay:#a84b28; --line:#d3d9d2; --paper:#fcfbf7; --muted:#53675e; --tint:#eaf0e9 }
+  * { box-sizing:border-box }
+  html, body { padding:0; margin:0 }
+  body { background:#e4e6df; font:10.8pt/1.39 "Segoe UI",sans-serif; color:var(--ink); print-color-adjust:exact; -webkit-print-color-adjust:exact; font-variant-numeric:tabular-nums }
+  article { width:210mm; height:296.8mm; margin:0 auto; padding:11mm 16mm 10mm; background:var(--paper); display:flex; flex-direction:column; break-after:page }
+  article:last-child { break-after:auto }
+  @media screen { article { margin:8mm auto; box-shadow:0 2mm 7mm #24352f18 } }
+  header, footer, .brand { display:flex; align-items:center; justify-content:space-between }
+  header { padding-bottom:4mm; border-bottom:.32mm solid var(--pine); margin-bottom:7mm }
+  .brand { color:var(--pine); font:700 14pt Georgia,serif; letter-spacing:-.3pt }
+  .brand img { width:10mm; height:10mm; margin-right:2.6mm }
+  header small, .eyebrow, th { font:700 8.5pt/1.25 "Segoe UI",sans-serif; text-transform:uppercase; letter-spacing:1.05pt; color:var(--muted) }
+  .eyebrow { color:var(--clay); margin-bottom:2.5mm }
+  footer { margin-top:auto; padding-top:3mm; border-top:.22mm solid #bdc9c1; color:var(--muted); font-size:9pt }
+  footer b { color:var(--pine); font-size:10pt }
+  h1, h2, h3, p, figure, ul { margin:0 }
+  h1, h2, h3 { font-family:Georgia,serif; color:var(--pine); font-weight:normal; line-height:1.14 }
+  h1 { font-size:31pt; letter-spacing:-1.1pt; margin-bottom:3.5mm }
+  h2 { font-size:19pt; letter-spacing:-.45pt; margin:6mm 0 2mm }
+  h3 { font-size:14pt }
+  .lead { font-size:12pt; line-height:1.42; max-width:174mm }
+  strong { font-weight:650; color:var(--pine) }
+  .note { color:var(--muted); font-size:10pt; line-height:1.41 }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); margin:6mm 0 5mm; padding:4mm 0; border-top:.22mm solid var(--line); border-bottom:.22mm solid var(--line) }
+  .steps section { padding:0 4mm; border-left:.22mm solid var(--line) }
+  .steps section:first-child { border:0; padding-left:0 }
+  .steps section:last-child { padding-right:0 }
+  .steps p { font-size:10pt; margin-top:1.8mm }
+  .steps b { font:600 10pt "Segoe UI",sans-serif; color:var(--clay); padding-right:1.7mm }
+  .steps + h2 { margin-top:0 }
+  .sample { display:grid; grid-template-columns:1.02fr 1fr; gap:7mm; margin:4mm 0; align-items:center }
+  .sample svg { width:100%; display:block }
+  .sample table { margin:0; font-size:10.2pt }
+  .sample td:last-child, .sample th:last-child { text-align:right }
+  .sample td, .sample th { padding:1.85mm 1mm }
+  .sample tfoot tr:first-child { font-weight:700; color:var(--pine); background:var(--tint) }
+  table { width:100%; border-collapse:collapse; text-align:left; font-size:10.3pt; line-height:1.36; margin:3mm 0 }
+  tr { border-bottom:.22mm solid var(--line) }
+  td, th { padding:2.55mm 3mm; vertical-align:top }
+  th { background:var(--tint); color:var(--pine); letter-spacing:.68pt }
+  .req { display:grid; grid-template-columns:20mm 1fr; padding:3mm 0; border-bottom:.22mm solid var(--line) }
+  .code { color:var(--clay); font:700 9.5pt/1.4 "Segoe UI",sans-serif; white-space:nowrap; padding-top:.7mm }
+  .req h3 { font-size:14.5pt; margin-bottom:1.6mm }
+  .req p + p { margin-top:1.6mm }
+  .req:last-child { border-bottom:0 }
+  .intro { margin-bottom:1.6mm }
+  .verify { font-size:10.2pt; color:var(--muted) }
+  .verify b { color:var(--clay); font-weight:600 }
+  .fields td:first-child { width:35mm; color:var(--pine); font-weight:600 }
+  .fields td:nth-child(2) { width:76mm }
+  .fields td { padding-top:2.2mm; padding-bottom:2.2mm }
+  .quality { margin-top:5mm }
+  .quality td:first-child { width:40mm; color:var(--pine); font-weight:600 }
+  .quality td:first-child .code { display:block; font-size:8.6pt; padding:0 0 .8mm }
+  .quality td { padding-top:2.8mm; padding-bottom:2.8mm }
+  .pilot { margin-top:4mm; padding:4mm 5mm; background:var(--tint) }
+  .pilot h2 { margin:0 0 2mm }
+  .pilot p+p { margin-top:2mm }
+</style>
+</head>
+<body>
+<article>
+  <header><div class="brand"><img src="../assets/mark.svg" alt="">Cosy Room AI</div><small>Продуктовая студия · ДЗ 5</small></header>
+  <main>
+    <div class="eyebrow">Пилот в Москве · Мебель для одной комнаты</div>
+    <h1>Требования к MVP</h1>
+    <p class="lead">Арендатор или владелец квартиры обставляет спальню или гостиную. Он хочет оставить часть мебели, проверить, поместятся ли новые вещи, и узнать, сколько денег останется после покупки.</p>
+    <h2>Что проверяем</h2>
+    <p>Если связать план по замерам со списком покупок, человек сможет сам подобрать мебель в пределах бюджета и заменить неподходящую вещь, сохранив остальную расстановку.</p>
+    <div class="steps">
+      <section><h3><b>01</b> Комната</h3><p>Задать размеры, стиль и сумму. Отметить мебель, которая останется.</p></section>
+      <section><h3><b>02</b> Расстановка</h3><p>Сравнить планы сверху. Подвинуть или повернуть предмет на схеме.</p></section>
+      <section><h3><b>03</b> Покупки</h3><p>Выбрать замену, сверить сумму и сохранить проект или список.</p></section>
+    </div>
+    <h2>Контрольный пример</h2>
+    <p>Гостиная 420 × 360 см, дверь по центру, скандинавский стиль, бюджет 65 000 ₽. Своей мебели нет. Система предлагает три варианта. Ниже показан первый.</p>
+    <div class="sample">
+      <figure>
+        <svg viewBox="-46 -42 470 418" role="img" aria-label="Гостиная в масштабе. Слева диван и стеллаж, стол под окном, справа кресло и торшер. Вход свободен." xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="grid" patternUnits="userSpaceOnUse" width="50" height="50"><path d="M50 0H0V50" fill="none" stroke="#d7dfd8" stroke-width="1.8"/></pattern></defs>
+          <rect width="420" height="360" fill="#f3f2eb"/>
+          <rect width="420" height="360" fill="url(#grid)"/>
+          <path d="M0 -10V-27M0 -19H145M275 -19H420M420 -10V-27M-10 0H-27M-19 0V120M-19 240V360M-10 360H-27" fill="none" stroke="#819388" stroke-width="1.5"/>
+          <g font-size="21" fill="#204e40" text-anchor="middle" font-family="Segoe UI">
+            <text x="210" y="-13">420 см</text><text transform="translate(-13 180) rotate(-90)">360 см</text>
+          </g>
+          <g stroke="#4b5c51" stroke-width="1.7" fill="#ffffff49">
+            <rect width="85" height="170" rx="8" fill="#b4bfaa"/>
+            <rect x="17" y="12" width="65" height="146" rx="4"/><path d="M17 85H82"/>
+            <rect x="160" y="0" width="100" height="55" rx="3" fill="#d4b68c"/>
+            <path d="M166 6H252V42H166Z"/>
+            <rect x="344" y="0" width="76" height="72" rx="7" fill="#a4b19a"/>
+            <rect x="347" y="9" width="58" height="53" rx="5"/>
+            <rect y="300" width="30" height="60" rx="2" fill="#dcc196"/><path d="M6 306H24V354H6ZM6 330H24" fill="none"/>
+            <circle cx="404" cy="344" r="16" fill="#ebd9b8"/>
+          </g>
+          <rect x="165" y="270" width="90" height="90" fill="#f6e5d7" stroke="#a84b28" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <g fill="#204e40" font-size="19" font-family="Segoe UI">
+            <text x="8" y="202">Диван</text><text x="210" y="85" text-anchor="middle">Стол</text>
+            <text x="410" y="104" text-anchor="end">Кресло</text>
+            <text x="40" y="334">Стеллаж</text><text x="378" y="336" text-anchor="end">Торшер</text>
+            <text x="210" y="322" text-anchor="middle" fill="#944122">Вход</text>
+          </g>
+          <path d="M165 360H0V0H140M280 0H420V360H255" stroke="#204e40" stroke-width="5" fill="none"/>
+          <path d="M140 0H280" stroke="#77a6a4" stroke-width="5"/>
+        </svg>
+      </figure>
+      <table>
+        <thead><tr><th>Предмет</th><th>Цена</th></tr></thead>
+        <tbody>
+          <tr><td>Диван «Лён»</td><td>16 990 ₽</td></tr>
+          <tr><td>Стол «Ясень»</td><td>4 790 ₽</td></tr>
+          <tr><td>Стеллаж «Берёза»</td><td>3 490 ₽</td></tr>
+          <tr><td>Кресло «Шалфей»</td><td>7 490 ₽</td></tr>
+          <tr><td>Торшер «Луна»</td><td>2 490 ₽</td></tr>
+        </tbody>
+        <tfoot><tr><td>Всего</td><td>35 250 ₽</td></tr><tr><td>Остаток</td><td>29 750 ₽</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="note"><strong>Границы прототипа.</strong> Сервис рассчитывает план по введённым размерам. Пример стиля — готовая иллюстрация. Нейросети не используются. Модели и цены учебные. Наличие, доставку и итоговую стоимость пользователь уточняет у продавца.</p>
+  </main>
+  <footer><span>Cosy Room AI · Задача и сценарий</span><b>01 / 04</b></footer>
+</article>
+<article>
+  <header><div class="brand"><img src="../assets/mark.svg" alt="">Cosy Room AI</div><small>Функциональные требования · Шаг 1</small></header>
+  <main>
+    <div class="eyebrow">01 / Комната</div>
+    <h1>Параметры проекта</h1>
+    <p class="lead intro">Размеры вводит пользователь. Фото служат ориентиром для выбора цвета.</p>
+    <section class="req">
+      <div class="code">ФТ-01</div><div>
+        <h3>Начать проект</h3>
+        <p>Выбрать гостиную или спальню. Название можно изменить, указав от 1 до 42 символов. Весь сценарий доступен на примере без своих фотографий.</p>
+        <p class="verify"><b>Проверка.</b> Название «На Соколе» видно в заголовке и в списке после сохранения.</p>
+      </div>
+    </section>
+    <section class="req">
+      <div class="code">ФТ-02</div><div>
+        <h3>Добавить фотографии</h3>
+        <p>Можно добавить 1–3 файла JPG, PNG или WebP до 10 МиБ каждый, переключать и удалять снимки. У активного фото видна палитра из пяти цветов.</p>
+        <p class="verify"><b>Проверка.</b> При смене контрастных фото палитра меняется. Если файл лишний, слишком большой, повреждён или имеет иной формат, сервис объясняет отказ.</p>
+      </div>
+    </section>
+    <section class="req">
+      <div class="code">ФТ-03</div><div>
+        <h3>Задать ограничения и стиль</h3>
+        <p>Для расчёта нужны целые числа. При ошибке сервис показывает допустимый диапазон и ждёт исправления.</p>
+      </div>
+    </section>
+    <table class="fields">
+      <thead><tr><th>Параметр</th><th>Допустимые значения</th><th>Проверка</th></tr></thead>
+      <tbody>
+        <tr><td>Размеры</td><td>Ширина и длина прямоугольной комнаты от 250 до 800 см</td><td>250 и 800 допустимы. 249, 350,5 и 801 отклоняются.</td></tr>
+        <tr><td>Дверь</td><td>Слева, по центру или справа на нижней стене</td><td>На плане вход находится с выбранной стороны.</td></tr>
+        <tr><td>Бюджет</td><td>Вручную от 1 000 до 500 000 ₽. Ползунок до 200 000 ₽</td><td>При ручном вводе 250 000 ₽ сумма не меняется.</td></tr>
+        <tr><td>Стиль</td><td>Сканди, минимализм или лофт</td><td>Мебель выбранного стиля в приоритете.</td></tr>
+      </tbody>
+    </table>
+    <section class="req">
+      <div class="code">ФТ-04</div><div>
+        <h3>Оставить свою мебель</h3>
+        <p>Можно оставить по одному предмету каждой категории. В гостиной это диван, стол, кресло, стеллаж и торшер. В спальне вместо дивана — кровать. Ширина и глубина каждой вещи от 10 до 600 см, только целые значения.</p>
+        <p class="verify"><b>Проверка.</b> В примере на с. 1 добавить свой стол 110 × 60 см. На плане один стол. Он не увеличивает сумму покупок. Итог первого варианта — 30 460 ₽.</p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Cosy Room AI · Ввод данных</span><b>02 / 04</b></footer>
+</article>
+<article>
+  <header><div class="brand"><img src="../assets/mark.svg" alt="">Cosy Room AI</div><small>Функциональные требования · Шаги 2 и 3</small></header>
+  <main>
+    <div class="eyebrow">02 / Расстановка</div>
+    <h1>От плана к покупкам</h1>
+    <section class="req">
+      <div class="code">ФТ-05</div><div>
+        <h3>Сравнить до трёх вариантов</h3>
+        <p>План включает отмеченные вещи, а также диван или кровать, если их ещё нет. Остальное зависит от бюджета и места. Допустимы аналоги других стилей. Переключение вариантов обновляет план, список и сумму.</p>
+        <p class="verify"><b>Если подбор не удался.</b> При бюджете 1 000 ₽ для гостиной без своей мебели видна минимальная цена дивана. Если свой диван 600 × 500 см не помещается, система предлагает проверить замеры. Можно исправить данные и повторить расчёт.</p>
+      </div>
+    </section>
+    <section class="req">
+      <div class="code">ФТ-06</div><div>
+        <h3>Изменить план в масштабе</h3>
+        <p>Предмет можно перетащить, сдвинуть стрелками на 5 см или на 1 см с Shift, повернуть на 90°. Остальные вещи остаются на месте. Недопустимое изменение отменяется с пояснением причины.</p>
+        <p class="verify"><b>Границы.</b> Прямоугольники мебели целиком внутри комнаты. Зазор между каждой парой по горизонтали или вертикали не меньше 60 см. Перед дверью свободен квадрат 90 × 90 см. Стеллаж не заходит в зону 140 × 60 см у окна по центру верхней стены.</p>
+        <p class="verify"><b>Проверка.</b> Если два предмета стоят в ряд, зазор 60 см допустим, 59 см отклоняется. Проверка не гарантирует свободный маршрут по всей комнате.</p>
+      </div>
+    </section>
+    <h2>03 / Покупки</h2>
+    <section class="req">
+      <div class="code">ФТ-07</div><div>
+        <h3>Сверить список и заменить один предмет</h3>
+        <p>У покупок есть размеры, цена и ссылка на аналоги в магазине. Заменить можно только покупку и только в той же категории. У недоступных замен указано «Нет места» или «Выше бюджета». Новая вещь может сместиться или повернуться. Итог и остаток пересчитываются без доставки.</p>
+        <p class="verify"><b>Проверка.</b> В первом варианте на с. 1 заменить «Лён» за 16 990 ₽ на «Фьорд» за 26 990 ₽. Новый итог — 45 250 ₽. Остаётся 19 750 ₽. Четыре другие позиции сохраняют свои координаты и цены.</p>
+      </div>
+    </section>
+    <section class="req">
+      <div class="code">ФТ-08</div><div>
+        <h3>Сохранить результат и открыть его снова</h3>
+        <p>Кнопка «Сохранить проект» записывает данные в браузер. В разделе «Мои проекты» можно открыть план с прежним итогом без фото или удалить его с подтверждением. При смене проекта сервис предупреждает о потере несохранённых правок.</p>
+        <p class="verify"><b>Проверка.</b> Удалённый проект исчезает из списка. «Скачать TXT» сохраняет список, «Печать» открывает план и покупки. Оба итога совпадают с суммой на экране.</p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Cosy Room AI · Подбор и сохранение</span><b>03 / 04</b></footer>
+</article>
+<article>
+  <header><div class="brand"><img src="../assets/mark.svg" alt="">Cosy Room AI</div><small>Нефункциональные требования</small></header>
+  <main>
+    <div class="eyebrow">Приёмка прототипа</div>
+    <h1>Критерии качества</h1>
+    <p class="lead">Распаковать архив в новую папку и открыть index.html. Для проверки взять пример со страницы 1. Масштаб браузера — 100%.</p>
+    <table class="quality">
+      <thead><tr><th>Требование</th><th>Условия проверки и ожидаемый результат</th></tr></thead>
+      <tbody>
+        <tr><td><span class="code">НФТ-01</span>Автономность</td><td>В Chrome и Edge под Windows пройти три шага, заменить диван и скачать список без сети, сервера, регистрации и оплаты. Интернет нужен только для перехода в магазин.</td></tr>
+        <tr><td><span class="code">НФТ-02</span>Адаптивность</td><td>В Chrome на ширине 360, 768 и 1 440 CSS-пикселей проверить три шага, окно замены и «Мои проекты». Горизонтальной прокрутки страницы нет. Поля и кнопки доступны, план помещается по ширине.</td></tr>
+        <tr><td><span class="code">НФТ-03</span>Скорость</td><td>В настольном Chrome без замедления процессора дождаться загрузки страницы. От нажатия «Подобрать расстановку» до появления первого плана проходит менее 1 секунды.</td></tr>
+        <tr><td><span class="code">НФТ-04</span>Приватность</td><td>Добавить собственный снимок, выполнить подбор, сохранить и открыть проект. В журнале сети браузера нет HTTP-запросов до перехода в магазин. В localStorage нет содержимого снимка. После открытия проекта фото нужно выбрать заново.</td></tr>
+        <tr><td><span class="code">НФТ-05</span>Устойчивость</td><td>Запретить запись в локальное хранилище и попробовать сохранить проект. Сообщение об ошибке не блокирует дальнейшую работу. После скачивания файла TXT его сумма и состав покупок совпадают с текущей подборкой.</td></tr>
+        <tr><td><span class="code">НФТ-06</span>Предсказуемость</td><td>Дважды выполнить контрольный подбор с одинаковыми данными и той же версией каталога. Порядок трёх вариантов, цены и положение предметов совпадают. После отклонённого перемещения сумма не меняется.</td></tr>
+      </tbody>
+    </table>
+    <section class="pilot">
+      <h2>Как проверим удобство</h2>
+      <p>Пять человек, которые обустраивают жильё, получают задание без предварительной демонстрации. Нужно оставить свой стол, подобрать комплект в бюджет, заменить одну покупку и скачать список.</p>
+      <p><strong>Цель пилота</strong> — минимум четыре участника из пяти справятся без подсказок за пять минут каждый. Отсчёт идёт от начала работы с формой до скачивания. Отдельно фиксируем ошибки и места, где потребовалась помощь.</p>
+    </section>
+  </main>
+  <footer><span>Cosy Room AI · Проверка качества</span><b>04 / 04</b></footer>
+</article>
+</body>
+</html>
