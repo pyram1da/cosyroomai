@@ -9,21 +9,64 @@
   const width = item => item.rotated ? item.d : item.w;
   const depth = item => item.rotated ? item.w : item.d;
   const positive = n => Number.isFinite(n) && n > 0;
+  const vertical = wall => wall === 'left' || wall === 'right';
+
+  function zones(config) {
+    const { width, depth } = config;
+    function opening(wall, pos, size, inset) {
+      const length = vertical(wall) ? depth : width;
+      const start = pos === 'left' ? 15 : pos === 'right' ? length - size - 15 : (length - size) / 2;
+      return vertical(wall)
+        ? { x: wall === 'right' ? width - inset : 0, y: start, w: inset, d: size }
+        : { x: start, y: wall === 'bottom' ? depth - inset : 0, w: size, d: inset };
+    }
+    return {
+      door: opening(config.doorWall ?? 'bottom', config.door, DOOR, DOOR),
+      window: opening(config.windowWall ?? 'top', config.windowPos, WINDOW, GAP)
+    };
+  }
+
+  function geometryErrors(config) {
+    const { width, depth, block } = config;
+    if (!positive(width) || !positive(depth)) return ['Укажите размеры комнаты.'];
+    const errors = [];
+    const valid = (value, choices) => value === undefined || choices.includes(value);
+    if (![config.doorWall, config.windowWall].every(v => valid(v, ['left','right','bottom','top'])) ||
+        ![config.door, config.windowPos].every(v => valid(v, ['left','right','center']))) {
+      errors.push('Выберите стену и положение каждого проёма.');
+    }
+    const inside = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= width && r.y + r.d <= depth;
+    const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
+    const { door, window } = zones(config);
+    if (!inside(door) || !inside(window)) errors.push('Проёмы выходят за границы комнаты.');
+    if (overlaps(door, window)) errors.push('Зоны двери и окна пересекаются. Сдвиньте один из проёмов.');
+    if (block != null) {
+      if (!Number.isFinite(block.x) || !Number.isFinite(block.y) || !positive(block.w) || !positive(block.d)) {
+        errors.push('Проверьте размеры и положение препятствия.');
+      } else if (!inside(block)) {
+        errors.push('Препятствие выходит за границы комнаты.');
+      } else {
+        if (overlaps(block, door)) errors.push('Препятствие закрывает зону двери.');
+        if (overlaps(block, window)) errors.push('Препятствие закрывает зону окна.');
+      }
+    }
+    return errors;
+  }
 
   function obstacles(config, items, kind) {
-    const { width: w, depth: d, door } = config;
-    const x = door === 'left' ? 15 : door === 'right' ? w - 15 - DOOR : (w - DOOR) / 2;
-    const zones = [{ l: x, r: x + DOOR, t: d - DOOR, b: d, error: 'Оставьте свободными 90 × 90 см у двери.' }];
+    const { door, window } = zones(config);
+    const area = ({ x, y, w, d }, error) => ({ l: x, r: x + w, t: y, b: y + d, error });
+    const result = [area(door, 'Оставьте свободными 90 × 90 см у двери.')];
     if (kind === 'shelf' || kind === 'wardrobe') {
-      zones.push({ l: (w - WINDOW) / 2, r: (w + WINDOW) / 2, t: 0, b: GAP,
-        error: 'Отодвиньте высокую мебель от окна на 60 см.' });
+      result.push(area(window, 'Отодвиньте высокую мебель от окна на 60 см.'));
     }
+    if (config.block) result.push(area(config.block, 'Мебель пересекает препятствие.'));
     for (const item of items) {
-      zones.push({ l: item.x - GAP, r: item.x + width(item) + GAP,
+      result.push({ l: item.x - GAP, r: item.x + width(item) + GAP,
         t: item.y - GAP, b: item.y + depth(item) + GAP,
         error: 'Оставьте проход не менее 60 см между предметами.' });
     }
-    return zones;
+    return result;
   }
 
   function conflict(x, y, w, d, zones) {
@@ -34,8 +77,7 @@
   }
 
   function check(config, items) {
-    const errors = new Set();
-    if (!positive(config.width) || !positive(config.depth)) errors.add('Укажите размеры комнаты.');
+    const errors = new Set(geometryErrors(config));
     if (!Number.isFinite(total(items)) || !positive(config.budget) || total(items) > config.budget) {
       errors.add('Стоимость подборки превышает бюджет.');
     }
@@ -111,7 +153,15 @@
     const x = corner % 2 ? right - pos.x : pos.x;
     const y = corner >= 2 ? bottom - pos.y : pos.y;
     // Keep the centre open, put a writing desk in natural light.
-    if (item.kind === 'desk') return pos.y * 3 + Math.abs(pos.x - right / 2) + (pos.rotated ? 80 : 0);
+    if (item.kind === 'desk') {
+      const wall = config.windowWall ?? 'top';
+      const { window } = zones(config);
+      const distance = { left: pos.x, right: right - pos.x, top: pos.y, bottom: bottom - pos.y }[wall];
+      const offset = vertical(wall)
+        ? pos.y + d / 2 - window.y - window.d / 2
+        : pos.x + w / 2 - window.x - window.w / 2;
+      return distance * 3 + Math.abs(offset) + (pos.rotated !== vertical(wall) ? 80 : 0);
+    }
     const side = pos.x === 0 || pos.x === right;
     const front = pos.y === 0 || pos.y === bottom;
     const cornerCost = x + y;
@@ -200,5 +250,117 @@
     return chosen.map(result => result.items);
   }
 
-  root.Engine = { generate, check, total, swap };
+  // Search for a path of the centre of a square footprint. Unlike placement
+  // checks, this uses physical outlines only: the square supplies its own gap.
+  function route(config, items, index, span = GAP) {
+    if (!items[index] || !positive(span) || span > DOOR || geometryErrors(config).length ||
+        config.width > 800 || config.depth > 800) return null;
+    const half = span / 2;
+    const { door } = zones(config);
+    const wall = config.doorWall ?? 'bottom';
+    const startX = wall === 'left' ? half : wall === 'right' ? config.width - half : door.x + DOOR / 2;
+    const startY = wall === 'top' ? half : wall === 'bottom' ? config.depth - half : door.y + DOOR / 2;
+    const bodies = items.map(i => ({ x: i.x, y: i.y, w: width(i), d: depth(i) }));
+    if (config.block) bodies.push(config.block);
+    if (bodies.some(b => !positive(b.w) || !positive(b.d) ||
+        !Number.isFinite(b.x) || !Number.isFinite(b.y))) return null;
+    const solid = bodies.map(b => ({
+      l: b.x - half, r: b.x + b.w + half, t: b.y - half, b: b.y + b.d + half
+    }));
+    const target = solid[index], item = bodies[index];
+    // Aim at the face of the object rather than skimming one corner. A small
+    // lamp against a wall may be narrower than half the footprint.
+    const clampX = x => Math.max(half, Math.min(x, config.width - half));
+    const clampY = y => Math.max(half, Math.min(y, config.depth - half));
+    function reached(x, y) {
+      return ((x === target.l || x === target.r) && y >= clampY(item.y) && y <= clampY(item.y + item.d)) ||
+             ((y === target.t || y === target.b) && x >= clampX(item.x) && x <= clampX(item.x + item.w));
+    }
+
+    // Include exact contact coordinates, so a 60 cm passage starting e.g. at
+    // 113 cm stays traversable even when it falls between regular grid lines.
+    function axis(length, start, lo, hi) {
+      const points = new Set([start, length - half, target[lo] + half, target[hi] - half]);
+      for (let value = half; value < length - half; value += 5) points.add(value);
+      for (const body of solid) points.add(body[lo]).add(body[hi]);
+      return [...points].filter(v => v >= half && v <= length - half).sort((a, b) => a - b);
+    }
+    const xs = axis(config.width, startX, 'l', 'r');
+    const ys = axis(config.depth, startY, 't', 'b');
+    const cols = xs.length;
+    const queue = new Int32Array(cols * ys.length);
+    const prev = new Int32Array(queue.length).fill(-1);
+    const start = ys.indexOf(startY) * cols + xs.indexOf(startX);
+    queue[0] = prev[start] = start;
+    let tail = 1;
+    for (let head = 0; head < tail; head++) {
+      const current = queue[head];
+      const col = current % cols, row = Math.floor(current / cols);
+      const x = xs[col], y = ys[row];
+      if (reached(x, y)) {
+        const path = [];
+        for (let i = current; ; i = prev[i]) {
+          path.push({ x: xs[i % cols], y: ys[Math.floor(i / cols)] });
+          if (i === start) return path.reverse();
+        }
+      }
+      function visit(c, r) {
+        const next = r * cols + c;
+        if (prev[next] !== -1) return;
+        // Test the whole swept segment, including both endpoints.
+        const l = Math.min(x, xs[c]), right = Math.max(x, xs[c]);
+        const t = Math.min(y, ys[r]), bottom = Math.max(y, ys[r]);
+        for (const b of solid) {
+          if (l < b.r && right > b.l && t < b.b && bottom > b.t) return;
+        }
+        queue[tail++] = next;
+        prev[next] = current;
+      }
+      if (row > 0) visit(col, row - 1);
+      if (row + 1 < ys.length) visit(col, row + 1);
+      if (col > 0) visit(col - 1, row);
+      if (col + 1 < cols) visit(col + 1, row);
+    }
+    return null;
+  }
+
+  function cheaper(config, items, target = 10000) {
+    if (!positive(target) || check(config, items).length) return items;
+    // Try only lower prices, keeping the project and every unmodified item intact.
+    const choices = items.map(item => item.kept ? [] : root.CATALOG
+      .filter(p => p.kind === item.kind && p.price < item.price)
+      .sort((a, b) => a.price - b.price));
+    const bestPossible = Array(items.length + 1).fill(0);
+    for (let i = items.length - 1; i >= 0; i--) {
+      bestPossible[i] = bestPossible[i + 1] + (choices[i].length ? items[i].price - choices[i][0].price : 0);
+    }
+    const goal = Math.min(target, bestPossible[0]);
+    let best = items, savings = 0, changes = Infinity, styleChanges = Infinity;
+    function search(list, index, amount, count, styles) {
+      if (amount >= goal || index === list.length) {
+        const better = savings < goal ? amount > savings : amount >= goal && (
+          count < changes || (count === changes && (styles < styleChanges ||
+            (styles === styleChanges && amount < savings))));
+        if (better) {
+          best = list;
+          savings = amount;
+          changes = count;
+          styleChanges = styles;
+        }
+        return;
+      }
+      if (amount + bestPossible[index] < Math.min(goal, savings) || (savings >= goal && count >= changes)) return;
+      search(list, index + 1, amount, count, styles);
+      const old = items[index];
+      for (const choice of choices[index]) {
+        const next = swap(config, list, index, choice);
+        if (next) search(next, index + 1, amount + old.price - choice.price, count + 1,
+          styles + Number(choice.style !== old.style));
+      }
+    }
+    if (goal > 0) search(items, 0, 0, 0, 0);
+    return best;
+  }
+
+  root.Engine = { generate, check, total, swap, zones, geometryErrors, route, cheaper };
 })(globalThis);

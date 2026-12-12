@@ -41,10 +41,13 @@ def embed_photos(source: str) -> str:
 def bundle() -> str:
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     page = page.replace("assets/mark.svg", image("mark.svg"))
-    css = (ROOT / "app.css").read_text(encoding="utf-8")
-    if "</style" in css.lower() or "url(" in css or "@import" in css:
-        raise ValueError("Check stylesheet dependencies before bundling")
-    page = page.replace('<link rel="stylesheet" href="app.css">', f"<style>{css}</style>")
+    def stylesheet(match):
+        css = (ROOT / match.group(1)).read_text(encoding="utf-8")
+        if "</style" in css.lower() or "url(" in css or "@import" in css:
+            raise ValueError("Check stylesheet dependencies before bundling")
+        return f"<style>{css}</style>"
+
+    page = re.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)">', stylesheet, page)
 
     # Inline scripts execute after the UI exists. Hash exactly the LF-normalised
     # script text that browsers will see, keeping arbitrary injected JS blocked.

@@ -1,0 +1,56 @@
+.review-room {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.review-room .review-summary,
+.review-room .review-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 13px;
+}
+.review-room .review-summary div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: #53675e;
+  background: #fffefb;
+}
+.review-room strong {
+  display: block;
+  font-size: 16px;
+  color: var(--green);
+  font-weight: 600;
+}
+.review-room h3 { margin-top: 3px; }
+.review-room p { font-size: inherit; margin: 0; line-height: 1.4; }
+.review-room .review-paths {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  color: var(--green);
+}
+.review-room .review-paths div {
+  background: var(--soft);
+  border-radius: 11px;
+  padding: 6px;
+}
+.review-room .review-paths .review-tight {
+  background: #f9e9dc;
+  color: #9c4426;
+}
+.review-room .review-tight strong { color: inherit; }
+.review-room small {
+  font-size: 12px;
+  line-height: 1.4;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+@media (max-width: 500px) {
+  .review-room { gap: 6px; font-size: 13px; }
+  .review-room .review-summary div { padding: 6px; }
+  .review-room .review-paths div { padding: 4px; }
+  .review-room small { padding-top: 6px; }
+  .review-room strong, .review-room h3 { font-size: 14px; }
+}

@@ -110,7 +110,7 @@ async function exercise(browser) {
     }, { capture: true, once: true });
   });
   await click('generate');
-  await find('.plan').waitFor();
+  await find('#model').waitFor();
   await page.waitForFunction(() => window.renderMs > 0);
   const ms = await page.evaluate(() => Math.round(window.renderMs));
   console.log('Стандартный подбор и отрисовка плана, мс', ms);
@@ -120,6 +120,7 @@ async function exercise(browser) {
   await click('variant', '[data-i="1"]');
   assert.equal(await sum(), 49950);
   await click('variant', '[data-i="0"]');
+  await click('mode', '[data-mode="plan"]');
   const sofa = find('.piece[data-i="0"]');
   await sofa.press('ArrowLeft');
   await expectText('#status', /границы/);
@@ -211,6 +212,7 @@ async function exercise(browser) {
   await find('input[value="sofa"]').check();
   await click('applyKeep');
   await click('generate');
+  await click('mode', '[data-mode="plan"]');
   const piece = find('.piece');
   const firstPosition = await piece.getAttribute('style');
   await click('turn');
@@ -282,7 +284,7 @@ async function exercise(browser) {
 
 (async () => {
   const channel = process.argv[3] || 'chrome';
-  const browser = await chromium.launch({ channel, headless: true, timeout: 15000 });
+  const browser = await chromium.launch({ channel, headless: true, timeout: 15000, args:['--disable-gpu','--disable-webgl'] });
   console.log(channel, browser.version());
   try { await exercise(browser); }
   finally { await browser.close(); }
