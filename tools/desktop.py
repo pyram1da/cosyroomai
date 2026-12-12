@@ -1,4 +1,5 @@
-"""Build the three GitHub release assets on a Windows x64 workstation."""
+"""Build HTML and the macOS bundle. Windows launcher is opt-in."""
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -142,7 +143,7 @@ def package_mac(src, work):
                 raise ValueError("Resource digest mismatch")
 
 
-def build():
+def build(windows=False):
     standalone.build()
     run("node", "tools/desktop-icons.cjs")
     work = Path(mkdtemp(prefix="build-", dir=OUT))
@@ -150,6 +151,17 @@ def build():
     src.mkdir()
     for path in (ROOT / "desktop").glob("*.go"):
         shutil.copyfile(path, src / path.name)
+    package_mac(src, work)
+    files = [MAC, HTML]
+    if windows:
+        package_windows(src, work)
+        files.append(WIN)
+    checks = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in files]
+    (OUT / "SHA256SUMS.txt").write_bytes("".join(checks).encode("ascii"))
+    print("".join(checks))
+
+
+def package_windows(src, work):
     shutil.copyfile(HTML, src / HTML.name)
     run("go-winres", "simply", "--arch", "amd64", "--manifest", "gui",
         "--icon", OUT / "CosyRoomAI.ico", "--product-name", "Cosy Room AI",
@@ -162,12 +174,10 @@ def build():
         run(WIN, "--prepare-only", LOCALAPPDATA=str(profile))
         if (profile / "CosyRoomAI/web/index.html").read_bytes() != HTML.read_bytes():
             raise ValueError("Unexpected Windows payload")
-    package_mac(src, work)
-    checks = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (WIN, MAC, HTML)]
-    (OUT / "SHA256SUMS.txt").write_bytes("".join(checks).encode("ascii"))
-    print("".join(checks))
     print("Verified Windows payload:", profile / "CosyRoomAI/web/index.html")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--windows", action="store_true", help="Also build the Windows launcher")
+    build(windows=parser.parse_args().windows)
