@@ -4,7 +4,7 @@ globalThis.window = globalThis;
 require('../catalog.js');
 require('../engine.js');
 const { zones, geometryErrors, generate, check, route, total, cheaper } = Engine;
-const config = { room: 'living', width: 420, depth: 360, style: 0, budget: 65000 };
+const config = { mainKind: 'sofa', width: 420, depth: 360, style: 0, budget: 65000 };
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y;
 const rect = i => i.rotated ? { ...i, w: i.d, d: i.w } : i;
 

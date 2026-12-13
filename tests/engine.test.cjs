@@ -8,17 +8,17 @@ require('../engine.js');
 const { generate, check, total, swap } = globalThis.Engine;
 
 const config = {
-  room: 'living', width: 420, depth: 360, door: 'center',
+  mainKind: 'sofa', width: 420, depth: 360, door: 'center',
   style: 0, budget: 65000, keep: []
 };
 const chair = { id: 'a', kind: 'chair', w: 70, d: 90, x: 0, y: 0, price: 7000 };
 const signature = items => JSON.stringify(items.map(i => [i.id, i.x, i.y, i.rotated]).sort());
 
-test('Для каждого типа комнаты и стиля есть три разных варианта без изменения входных данных', () => {
+test('Для каждого основного предмета и стиля есть три разных варианта без изменения входных данных', () => {
   const original = structuredClone(CATALOG);
-  for (const room of ['living', 'bed']) {
+  for (const mainKind of ['sofa', 'bed']) {
     for (const style of [0, 1, 2]) {
-      const request = { ...config, room, style };
+      const request = { ...config, mainKind, style };
       const options = generate(request);
       assert.equal(options.length, 3);
       assert.equal(new Set(options.map(signature)).size, 3);
@@ -26,7 +26,7 @@ test('Для каждого типа комнаты и стиля есть тр�
       assert.ok(options[0].length >= 4);
       for (const items of options) {
         assert.deepEqual(check(request, items), []);
-        assert.ok(items.some(i => i.kind === (room === 'living' ? 'sofa' : 'bed') && i.style === style));
+        assert.ok(items.some(i => i.kind === mainKind && i.style === style));
         assert.equal(new Set(items.map(i => i.kind)).size, items.length);
         assert.equal(items.reduce((sum, i) => sum + i.price, 0), total(items));
         assert.ok(total(items) <= request.budget);

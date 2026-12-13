@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import standalone
 
 ROOT = standalone.ROOT
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 OUT = ROOT / "tmp" / "desktop"
 WIN = OUT / "CosyRoomAI-Windows-x64.exe"
 MAC = OUT / "CosyRoomAI-macOS-Universal.zip"

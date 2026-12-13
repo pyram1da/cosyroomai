@@ -190,10 +190,10 @@ function economy() {
 function fileshare() {
   // Built-in models use IDs. Include custom entries but never the photo blobs.
   const variantData=project.variants.map(list=>list.map(({id,x,y,rotated})=>({id,x,y,rotated})));
-  const {name,room,width,depth,door,budget,style,variant}=project;
+  const {name,mainKind,width,depth,door,budget,style,variant}=project;
   const keep=project.keep.map(({kind,w,d})=>({kind,w,d}));
-  const payload={format:'CosyRoomAI/2',name,room,width,depth,door,budget,style,variant,keep,
-    ...geometries(project),custom:project.custom,variants:variantData};
+  const payload=projectRecord({format:'CosyRoomAI/2',name,mainKind,width,depth,door,budget,style,variant,keep,
+    ...geometries(project),custom:project.custom,variants:variantData});
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
   link.download='CosyRoomAI.project.json';link.click();
@@ -211,7 +211,7 @@ async function readShared(file) {
        !Array.isArray(data.keep)||!Array.isArray(data.variants)||!data.variants.every(Array.isArray))throw Error();
     imported=restore({...data,id:Date.now(),date:new Date().toLocaleDateString('ru-RU')});
     imported.id=null;
-    popup('Открыть проект?',`<p>«${escapeText(imported.name)}» · ${roomNames[imported.room]} · ${imported.width} × ${imported.depth} см.</p>
+    popup('Открыть проект?',`<p>«${escapeText(imported.name)}» · ${imported.width} × ${imported.depth} см.</p>
       ${dirty||project.photos.length?'<p>Изменения текущего проекта и фото, которые вы не сохранили, будут потеряны.</p>':''}
       ${button('confirmShared','Открыть копию','primary wide')}${button('projects','Назад','plain wide')}`);
   } catch {
@@ -242,8 +242,7 @@ function studioView() {
 }
 function surfaceColor() {
   const tones=[...document.querySelectorAll('#colors span')].map(e=>e.title);
-  const dayColors=project.room==='bed'?['#e6c6a9','#cf9262','#a9592e','#644533','#353023']:['#e4d7c6','#c8ae8d','#a8704b','#898966','#494a32'];
-  const palette=tones.length?tones:project.photos.length?(photoColors.get(source())||[]):dayColors;
+  const palette=tones.length?tones:project.photos.length?(photoColors.get(source())||[]):examplePalette();
   const row=colors=>`<div class="swatches">${colors.map(c=>`<button aria-label="Цвет ${c}" data-wall="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
   popup('Цвет стен',`<canvas class="paint-preview" aria-label="Предпросмотр цвета стен"></canvas><h3>Оттенки для интерьера</h3>${row(finishes)}
     ${palette.length?`<h3>Палитра ${project.photos.length?'вашего фото':'примера'}</h3>${row(palette)}`:''}

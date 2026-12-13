@@ -42,16 +42,15 @@
     const demo = items.some(item => !item.custom && !item.kept);
     const area = ((width * depth - (block ? block.w * block.d : 0)) / 10000)
       .toLocaleString('ru-RU', { maximumFractionDigits:2 });
-    const room = project.room === 'bed' ? 'Спальня' : 'Гостиная';
     const style = styles[project.style];
     const wall = hex(options.wall);
     const date = new Date().toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
     const head = `<div class="rp-head">
         <div class="rp-brand">Cosy Room AI</div>
-        <div>Москва · ${date}</div>
+        <div>${date}</div>
       </div>`;
     const foot = i => `<div class="rp-foot">
-        <span>${room} · ${style} · Вариант ${project.variant + 1}</span><b>0${i} / 02</b>
+        <span>${style} · Вариант ${project.variant + 1}</span><b>0${i} / 02</b>
       </div>`;
     const swatches = items.map((item, index) =>
       `<span style="background:${hex(item.color)}"><b>${index + 1}</b></span>`).join('');
@@ -62,7 +61,7 @@
         ${head}
         <div class="rp-kicker">Дизайн-проект · Вариант ${project.variant + 1}</div>
         <h1 class="${label.length > 23 ? 'rp-long' : ''}"></h1>
-        <div class="rp-meta">${label === room + ' · ' + style ? '' : room + ' · ' + style + ' · '}${width} × ${depth} см · ${area} м²${block ? ' без выступа' : ''}</div>
+        <div class="rp-meta">${label === 'Комната · ' + style ? '' : style + ' · '}${width} × ${depth} см · ${area} м²${block ? ' без выступа' : ''}</div>
         <canvas width="1500" height="1020" aria-label="Трёхмерная модель комнаты"></canvas>
         <div class="rp-caption">
           <span>Трёхмерная модель · ${lightNames[options.light] || 'Дневной'} свет</span>

@@ -55,9 +55,9 @@ nav em{width:44px;height:1px;background:var(--line)}
 .photo-top{top:22px}
 .inline,.thumbs{gap:8px}
 .badge,.photo-top .tool{backdrop-filter:blur(16px);background:#fffef5ea;color:#273d32;border:0}
-.badge,.hint,.city,.status{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:500}
+.badge,.hint,.status{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:500}
 .badge{border-radius:30px;padding:8px 14px}
-.badge svg,.hint svg,.city svg,.status svg,.plain svg,.price svg{width:17px;height:17px}
+.badge svg,.hint svg,.status svg,.plain svg,.price svg{width:17px;height:17px}
 .photo-bottom{bottom:26px;display:grid;justify-items:center;gap:11px}
 .upload{background:#fffefa;border-radius:13px;min-height:49px;box-shadow:0 2px 12px #2916021a;padding:0 24px;color:var(--green);font-size:15px}
 .upload:hover,.photo-top button:hover{background:#f1f5eb}
@@ -71,9 +71,8 @@ nav em{width:44px;height:1px;background:var(--line)}
 .hint{font-weight:400;line-height:1.45}
 .photo-col .hint{justify-content:start}
 .settings{display:flex;flex-direction:column;gap:21px;padding:3px 0}
-.city{color:var(--gray);font-size:14px}
 .choices,.measure,.styles,.variants{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:12px}
-.choices{margin-top:-6px}
+.choices{margin:10px 0 20px}
 .option,.numeric span,.select,.style,.keep,.amount{background:#fffefb;border:1px solid #d8dcd4;border-radius:12px}
 .option{font-size:15px;min-height:49px}
 .option svg{width:23px;height:23px}
@@ -231,7 +230,7 @@ article a svg{width:15px;height:15px}
   .actions .outline svg{width:16px}
   .style img{height:83px}
   .style span,.style{font-size:13px}.measure label,.numeric small{font-size:13px}
-  .measure{grid-template-columns:1fr 1fr 1.22fr}.numeric span{padding:0 10px}
+  .numeric span{padding:0 10px}
   .option{font-size:14px}.variants{gap:8px;margin-bottom:16px}.variants span{font-size:12px}
   .result .line{flex-wrap:wrap;gap:5px}
   .plan-wrap{padding:10px}.board{padding:45px 11px 42px 31px}.dy{left:-19px}
@@ -252,7 +251,7 @@ article a svg{width:15px;height:15px}
   .actions{gap:2px}.actions .outline{padding:0 7px;font-size:12px;min-height:35px}
   .actions .plain svg{width:18px}
   nav{gap:4px}nav button{font-size:12px;gap:4px}nav b{width:21px;height:21px}
-  h2{font-size:19px}.city{font-size:12px}
+  h2{font-size:19px}
   .style img{height:68px}.style span{font-size:12px}
   .select select{font-size:13px;padding-left:6px;padding-right:17px}.select svg{right:3px;width:13px}
   .option{font-size:13px}.measure,.styles{gap:6px}.amount input{width:70px}

@@ -7,12 +7,14 @@ const money = n => fmt(n) + ' ₽';
 const escapeText = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size = p => `${p.w} × ${p.d} см`;
 const styleNames = ['Сканди','Минимализм','Лофт'];
-const roomNames = {living:'Гостиная',bed:'Спальня'};
+// Version 2 project files and bundled photo sets use the original room codes.
+const photoSet = p => p.mainKind==='bed'?'bed':'living';
+const projectRecord = ({mainKind,...data}) => ({...data,room:photoSet({mainKind})});
 const furniture = {sofa:['Диван',200,90],bed:['Кровать',160,205],desk:['Стол',110,55],shelf:['Стеллаж',80,35],lamp:['Торшер',35,35],chair:['Кресло',75,75]};
 const doors = {left:'Слева',center:'По центру',right:'Справа'};
 const storageKey = 'cosy-room-1';
 const initial = () => ({
-  ...baseRoom(),room:'living',width:420,depth:360,door:'center',budget:65000,style:0,keep:[],
+  ...baseRoom(),mainKind:'sofa',width:420,depth:360,door:'center',budget:65000,style:0,keep:[],
   name:'Новый проект',photos:[],variants:[],variant:0,id:null,custom:[]
 });
 let project = initial(), step = 0, selected = 0, activePhoto = 0, timer, dirty = false;
@@ -27,8 +29,8 @@ function restore(record) {
   // Only restore catalogue references and validated values from persistent storage.
   const {room,width,depth,door,budget,style,id,date,name,variant} = record;
   const valid = (n,low,high) => Number.isInteger(n) && n>=low && n<=high;
-  if (typeof room!=='string' || typeof door!=='string' || !Array.isArray(record.keep) ||
-      record.keep.length>5 || !Array.isArray(record.variants) || !Object.hasOwn(roomNames,room) || !Object.hasOwn(doors,door) ||
+  if (!['living','bed'].includes(room) || typeof door!=='string' || !Array.isArray(record.keep) ||
+      record.keep.length>5 || !Array.isArray(record.variants) || !Object.hasOwn(doors,door) ||
       !valid(style,0,2) || !valid(width,250,800) || !valid(depth,250,800) ||
       !valid(budget,1000,500000) || !valid(id,1,Number.MAX_SAFE_INTEGER) ||
       !valid(variant,0,record.variants.length-1) || record.variants.length>3) throw Error();
@@ -39,7 +41,7 @@ function restore(record) {
   const main=room==='bed'?'bed':'sofa';
   const allowed=new Set([main,'desk','shelf','lamp','chair']);
   if(new Set(keep.map(p=>p.kind)).size!==keep.length||keep.some(p=>!allowed.has(p.kind)))throw Error();
-  const result = {...initial(),...geometries(record),name:String(name).slice(0,42),room,width,depth,door,budget,style,id,date:String(date),variant,keep};
+  const result = {...initial(),...geometries(record),name:String(name).slice(0,42),mainKind:main,width,depth,door,budget,style,id,date:String(date),variant,keep};
   result.custom=catalogFrom(record.custom);
   result.variants = record.variants.map(list => {
     if (!Array.isArray(list)||list.length>5) throw Error();
@@ -57,9 +59,10 @@ function restore(record) {
 }
 
 const items = () => project.variants[project.variant];
-const source = () => project.photos[activePhoto] || (project.room==='bed'?'assets/bedroom.jpg':'assets/example.png');
-const reference = () => `assets/rooms/${project.room}-${project.style}.jpg`;
-const label = () => project.name==='Новый проект'?`${roomNames[project.room]} · ${styleNames[project.style]}`:project.name;
+const source = () => project.photos[activePhoto] || (project.mainKind==='bed'?'assets/bedroom.jpg':'assets/example.png');
+const reference = (p=project,style=p.style) => `assets/rooms/${photoSet(p)}-${style}.jpg`;
+const examplePalette = () => project.mainKind==='bed'?['#e6c6a9','#cf9262','#a9592e','#644533','#353023']:['#e4d7c6','#c8ae8d','#a8704b','#898966','#494a32'];
+const label = () => project.name==='Новый проект'?`Комната · ${styleNames[project.style]}`:project.name;
 const button = (action,body,cls='',attrs='') => `<button type="button" class="${cls}" data-do="${action}" ${attrs}>${body}</button>`;
 const tool = (action,key,name,attrs='') => button(action,icon(key),'tool',`title="${name}" aria-label="${name}" ${attrs}`);
 const notice = text => {
@@ -117,12 +120,10 @@ function roomPage() {
       <p class="muted hint">${icon('lock')}Фото остаются только в этой вкладке</p>
     </div>
     <div class="settings">
-      <div class="line"><h2>Параметры комнаты</h2><span class="city">${icon('pin')}Москва</span></div>
-      <div class="choices">${Object.entries(roomNames).map(([id,name])=>button('room',icon(id==='bed'?'bed':'sofa')+name,'option',`data-room="${id}" aria-pressed="${id===p.room}"`)).join('')}</div>
+      <h2>Параметры комнаты</h2>
       <div class="measure">
         ${inputNumber('width','Ширина',p.width,'см',250,800)}
         ${inputNumber('depth','Длина',p.depth,'см',250,800)}
-        <label>Дверь <span class="select"><select id="door" aria-label="Положение двери">${choices(sideLabels(p.doorWall),p.door)}</select>${icon('chevron')}</span></label>
       </div>
       <div class="budget">
         <div class="line"><label for="budget">Бюджет на мебель</label><span class="amount"><input id="budget" inputmode="numeric" maxlength="9" value="${fmt(p.budget)}" aria-describedby="range-help"> ₽</span></div>
@@ -130,11 +131,11 @@ function roomPage() {
         <div class="ends"><span>1 000 ₽</span><span id="range-help">Вручную до 500 000 ₽</span><span>200 000 ₽</span></div>
       </div>
       <div><h3>Стиль интерьера</h3>
-        <div class="styles">${styleNames.map((name,i)=>button('style',`<img alt="" src="assets/rooms/${p.room}-${i}.jpg"><span>${name}</span><b>${icon('check')}</b>`,'style',`data-i="${i}" aria-pressed="${p.style===i}"`)).join('')}</div>
+        <div class="styles">${styleNames.map((name,i)=>button('style',`<img alt="" src="${reference(p,i)}"><span>${name}</span><b>${icon('check')}</b>`,'style',`data-i="${i}" aria-pressed="${p.style===i}"`)).join('')}</div>
       </div>
       <div class="more-options">
         ${button('geometry',icon('ruler')+'Дверь и окно'+icon('chevron'),'keep')}
-        ${button('keep',icon('sofa')+(p.keep.length?`Своя мебель · ${p.keep.length}`:'Своя мебель')+icon(p.keep.length?'pen':'add'),'keep')}
+        ${button('keep',icon(p.mainKind)+'Мебель'+(p.keep.length?` · ${p.keep.length}`:'')+icon('chevron'),'keep')}
       </div>
       <div><div class="error" id="errors" role="alert"></div>
         ${button('generate',icon('sparkle')+'Подобрать расстановку в 3D'+icon('next'),'primary wide')}
@@ -167,7 +168,6 @@ function bindInputs() {
   for (const key of ['width','depth']) $('#'+key).oninput=e=>{
     project[key]=+e.target.value;change();
   };
-  $('#door').onchange=e=>{project.door=e.target.value;change()};
   $('#upload').onchange=e=>{
     const files=[...e.target.files];
     e.target.value='';
@@ -179,7 +179,7 @@ function bindInputs() {
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');readPhotos([...e.dataTransfer.files])};
 }
 function generate() {
-  const {width,depth,budget,keep,room}=project;
+  const {width,depth,budget,keep,mainKind:kind}=project;
   let error='';
   if (![width,depth].every(n=>Number.isInteger(n)&&n>=250&&n<=800)) error='Укажите ширину и длину целыми числами от 250 до 800 см.';
   else if (!Number.isInteger(budget)||budget<1000||budget>500000) error='Введите бюджет от 1 000 до 500 000 ₽ целыми рублями.';
@@ -187,7 +187,6 @@ function generate() {
   else {
     if (!project.variants.length) project.variants=Engine.generate(project);
     if (!project.variants.length) {
-      const kind=room==='living'?'sofa':'bed';
       const min=Math.min(...CATALOG.filter(p=>p.kind===kind).map(p=>p.price));
       error=!keep.some(p=>p.kind===kind) && budget<min
         ? `Для покупки ${kind==='bed'?'кровати':'дивана'} нужно от ${money(min)}. Увеличьте бюджет или оставьте свой предмет.`
@@ -206,11 +205,17 @@ function ownItem(kind,w,d) {
   return {id:'my-'+kind,kind,name:furniture[kind][0]+' · свой предмет',w,d,kept:true,price:0,color:'#b3c9b9'};
 }
 function keepDialog() {
-  const kinds=[project.room==='bed'?'bed':'sofa','desk','shelf','chair','lamp'];
-  popup('Своя мебель',`<p>Отметьте, что хотите оставить. Укажите ширину и глубину в сантиметрах. Покупать эти вещи не придётся.</p>
+  const mains=['sofa','bed'];
+  const kinds=[...mains,'desk','shelf','chair','lamp'];
+  popup('Мебель',`<h3 id="main-item">Основной предмет</h3>
+    <div class="choices" role="group" aria-labelledby="main-item">
+      ${mains.map(k=>button('mainItem',icon(k)+furniture[k][0],'option',`data-main="${k}" aria-pressed="${k===project.mainKind}"`)).join('')}
+    </div>
+    <h3>Своя мебель</h3>
+    <p>Отметьте, что уже есть, и укажите размеры. Эти вещи не войдут в стоимость покупок.</p>
     ${kinds.map(k=>{
       const p=project.keep.find(i=>i.kind===k);
-      return `<div class="keeper">
+      return `<div class="keeper" ${mains.includes(k)&&k!==project.mainKind?'hidden':''}>
         <label><input type="checkbox" value="${k}" ${p?'checked':''}> ${furniture[k][0]}</label>
         ${inputNumber(k+'W','Ширина',p?.w??furniture[k][1],'см',10,600)}
         ${inputNumber(k+'D','Глубина',p?.d??furniture[k][2],'см',10,600)}
@@ -222,12 +227,21 @@ function keepDialog() {
     box.onchange();
   }
 }
+function mainItem(_,el) {
+  for (const option of modal.querySelectorAll('[data-main]')) {
+    option.setAttribute('aria-pressed',option===el);
+    modal.querySelector(`input[value="${option.dataset.main}"]`).closest('.keeper').hidden=option!==el;
+  }
+}
 function applyKeep() {
-  const next=[...modal.querySelectorAll(':checked')].map(({value:k})=>ownItem(k,+$('#'+k+'W').value,+$('#'+k+'D').value));
+  const mainKind=modal.querySelector('[data-main][aria-pressed=true]').dataset.main;
+  const next=[...modal.querySelectorAll('.keeper:not([hidden]) :checked')].map(({value:k})=>ownItem(k,+$('#'+k+'W').value,+$('#'+k+'D').value));
   if (next.some(i=>![i.w,i.d].every(n=>Number.isInteger(n)&&n>=10&&n<=600))) {
     modal.querySelector('.error').textContent='Допустимы целые размеры от 10 до 600 см.';return;
   }
-  if (JSON.stringify(project.keep)!==JSON.stringify(next)) {project.keep=next;change()}
+  if (mainKind!==project.mainKind || JSON.stringify(project.keep)!==JSON.stringify(next)) {
+    project.mainKind=mainKind;project.keep=next;change();
+  }
   modal.close();render();
 }
 
@@ -239,7 +253,7 @@ function updatePalette() {
     if (img.isConnected) $('#colors').innerHTML=colors.map(c=>`<span style="background:${c}" title="${c}"></span>`).join('');
   }
   if (!project.photos.length) {
-    paint(project.room==='bed'?['#e6c6a9','#cf9262','#a9592e','#644533','#353023']:['#e4d7c6','#c8ae8d','#a8704b','#898966','#494a32']);
+    paint(examplePalette());
     return;
   }
   // Estimate five tonal bands locally. Only user-selected blob URLs enter canvas.
@@ -316,7 +330,7 @@ function layoutPage() {
       <p class="muted hint">${icon('cross')}${mode==='3d'?'Тяните за пол, чтобы вращать вид, или за предмет, чтобы сдвинуть его.':mode==='path'?'Выберите предмет для проверки пути от входа.':'Перетаскивайте мебель или двигайте её стрелками на клавиатуре.'}</p>
     </div>
     <div class="selection">
-      <div class="line"><h2>${roomNames[p.room]} · ${styleNames[p.style]}</h2>${button('step',icon('pen')+'Изменить','plain','data-i="0"')}</div>
+      <div class="line"><h2>Комната · ${styleNames[p.style]}</h2>${button('step',icon('pen')+'Изменить','plain','data-i="0"')}</div>
       <div class="references">
         ${button('zoom',`<img src="${source()}" alt=""><span>${p.photos.length?'Ваше фото':'Пример комнаты'}</span>`)}
         ${button('inspiration',`<img src="${reference()}" alt=""><span>Пример стиля</span>`)}
@@ -420,8 +434,8 @@ function shoppingPage() {
     </article>`).join('')}</div></div>
     <div class="summary">
       <button class="cover" data-do="step" data-i="1" aria-label="Вернуться к расстановке"><canvas id="summary-scene"></canvas></button>
-      <div class="summary-body"><h2>${roomNames[project.room]} · ${styleNames[project.style]}</h2>
-        <p class="muted">Вариант ${project.variant+1} · ${project.width} × ${project.depth} см · Москва</p>
+      <div class="summary-body"><h2>Комната · ${styleNames[project.style]}</h2>
+        <p class="muted">Вариант ${project.variant+1} · ${project.width} × ${project.depth} см</p>
         ${totalLine()}
         <div class="saving-line">${count?button('economy',icon('sparkle')+'Снизить стоимость','plain'):''}${historyButtons()}</div>
         ${button('save',icon('save')+(project.id?(dirty?'Сохранить изменения':'Проект сохранён'):'Сохранить проект'),'primary wide')}
@@ -450,7 +464,7 @@ function download() {
   const rows=items().map((p,i)=>`${i+1}. ${p.name} · ${size(p)} · ${p.kept?'своя мебель':money(p.price)+' · '+p.shop+' '+p.url}
    Отступ слева ${p.x} см, сверху ${p.y} см. Поворот ${p.rotated?'90°':'0°'}.`);
   const text=`Cosy Room AI — ${label()}
-Москва · ${roomNames[project.room]} · ${project.width} × ${project.depth} см · дверь · ${wallNames[project.doorWall].toLowerCase()} стена, ${sideLabels(project.doorWall)[project.door].toLowerCase()}
+${project.width} × ${project.depth} см · дверь · ${wallNames[project.doorWall].toLowerCase()} стена, ${sideLabels(project.doorWall)[project.door].toLowerCase()}
 Окно · ${wallNames[project.windowWall].toLowerCase()} стена, ${sideLabels(project.windowWall)[project.windowPos].toLowerCase()}${project.block?`\nВыступ ${size(project.block)}, слева ${project.block.x} см, сверху ${project.block.y} см`:``}
 ${styleNames[project.style]} · Вариант ${project.variant+1}
 ${rows.join('\n\n')}
@@ -468,7 +482,7 @@ function printProject() {
 function write(records) {
   try {
     if (!storageOK) throw Error();
-    localStorage.setItem(storageKey,JSON.stringify(records));
+    localStorage.setItem(storageKey,JSON.stringify(records.map(projectRecord)));
     saved=records;
     return true;
   } catch {
@@ -487,7 +501,7 @@ function save() {
 function projects() {
   popup('Мои проекты',`<p>${!storageOK?'Хранилище недоступно. На шаге «Покупки» можно скачать TXT.':saved.length?'Проекты в этом браузере. Загруженные фото не сохраняются.':'Пока здесь пусто. Сохраните первый проект на шаге «Покупки».'}</p>
     ${saved.map((p,i)=>`<div class="saved">
-      ${button('open',`<img src="assets/rooms/${p.room}-${p.style}.jpg" alt=""><span>${escapeText(p.name)}<small>${escapeText(p.date)} · ${money(Engine.total(p.variants[p.variant]))}</small></span>`,'',`data-i="${i}"`)}
+      ${button('open',`<img src="${reference(p)}" alt=""><span>${escapeText(p.name)}<small>${escapeText(p.date)} · ${money(Engine.total(p.variants[p.variant]))}</small></span>`,'',`data-i="${i}"`)}
       ${tool('delete','bin','Удалить проект',`data-i="${i}"`)}
     </div>`).join('')}
     ${button('new',icon('add')+'Новый проект','primary wide')}
@@ -509,11 +523,7 @@ function openProject(index,confirmed=false) {
 }
 const actions={
   ...studioActions,
-  help:()=>popup('Как это работает',`<ol>
-    <li><b>Опишите комнату.</b> Оставьте пример или загрузите фото и примерьте цвет стен. Введите замеры вручную, укажите, где дверь и окно, выберите стиль и отметьте свою мебель.</li>
-    <li><b>Сравните планы.</b> Сервис рассчитывает до трёх схем по размерам и бюджету. Вращайте 3D-модель, меняйте свет и цвет стен. Нажмите «Проход», чтобы увидеть путь от двери до выбранной вещи. Фотографии иллюстрируют стиль, генерации по снимку здесь нет.</li>
-    <li><b>Соберите список.</b> Можно снизить стоимость, добавить товар через «Заменить» и сохранить PDF. Чтобы передать копию, скачайте файл проекта. Получатель откроет его в разделе «Мои проекты».</li>
-    </ol><p>Бесплатный прототип для Москвы. Работает без регистрации. Оплата и заказ товаров не предусмотрены.</p>${button('close','Понятно','primary wide')}`),
+  help:Tour.start, tour:Tour.start, dismissTour:Tour.dismiss,
   roomInfo:()=>popup('Как читать план',`<p>Размеры указаны в сантиметрах. Клетка — 50 × 50 см. Свободная зона у входа — 90 × 90 см. У окна шириной 140 см оставляем 60 см до стеллажа.</p>
     <p>Между каждой парой предметов нужен зазор от 60 см хотя бы по одной оси. В режиме «Проход» ищем путь на сетке от входа до любой стороны предмета. Ширину можно менять от 60 до 90 см. Открывание ящиков и дверок проверьте отдельно.</p>
     <p>Стрелки сдвигают выбранный предмет на 5 см. Удерживайте Shift для шага 1 см. Если место занято, предмет вернётся обратно.</p>`),
@@ -528,13 +538,7 @@ const actions={
       project.name=input.value.trim();dirty=true;modal.close();render();
     };
   },
-  room:(_,el)=>{
-    if(project.room===el.dataset.room) return;
-    if(project.keep.some(p=>['sofa','bed'].includes(p.kind))) notice('При смене комнаты убрали из плана прежнее спальное место. Остальная мебель сохранена.');
-    project.room=el.dataset.room;
-    project.keep=project.keep.filter(p=>!['sofa','bed'].includes(p.kind));
-    change();render();
-  },
+  mainItem,
   style:i=>{if(i!==project.style){project.style=i;change();render()}},
   upload:()=>$('#upload').click(),
   photo:i=>{activePhoto=i;render()},
@@ -577,4 +581,5 @@ modal.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close();
 });
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
+Tour.invite();
 render();

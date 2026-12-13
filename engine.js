@@ -180,7 +180,7 @@
   ];
 
   function generate(config) {
-    const main = config.room === 'bed' ? 'bed' : 'sofa';
+    const main = config.mainKind ?? 'sofa';
     const kept = (config.keep || []).map(item => ({ ...item, kept: true, price: 0 }));
     const owned = new Set(kept.map(item => item.kind));
     const results = [];

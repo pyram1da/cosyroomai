@@ -22,13 +22,8 @@ def embed_photos(source: str) -> str:
     # Replace the photo URLs used both directly and inside UI template literals.
     source = source.replace("'assets/bedroom.jpg'", "roomPhotos.bed")
     source = source.replace("'assets/example.png'", "roomPhotos.living")
-    source = source.replace("`assets/rooms/${project.room}-${project.style}.jpg`",
-                            "roomPhotos[project.room + project.style]")
-    for style in ("i", "p.style"):
-        source = source.replace(
-            'src="assets/rooms/${p.room}-${' + style + '}.jpg"',
-            'src="${roomPhotos[p.room + ' + style + ']}"',
-        )
+    source = source.replace("`assets/rooms/${photoSet(p)}-${style}.jpg`",
+                            "roomPhotos[photoSet(p) + style]")
     if "assets/" in source:
         raise ValueError("Check new runtime asset references in app.js")
     photos = {"bed": image("bedroom.jpg"), "living": image("example.png")}

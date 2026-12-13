@@ -1,0 +1,39 @@
+#tour-invite{display:flex;align-items:center;background:var(--soft);border:1px solid #d5e3d6;border-radius:22px;padding:0 3px 0 15px;color:var(--green)}
+#tour-invite button{min-height:36px;font-size:14px;gap:7px}
+#tour-invite button:hover{color:#934722}
+#tour-invite span{font-weight:400}
+#tour-invite svg{width:16px}
+#tour-invite [data-do=dismissTour]{width:34px;margin-left:4px;color:#516c60}
+.tour-dialog{width:536px}
+.tour-progress,.tour-options,.tour-nav{display:flex;gap:8px}
+.tour-progress{margin-bottom:16px}
+.tour-progress i{height:4px;border-radius:6px;flex:1;background:var(--line)}
+.tour-progress .filled{background:var(--green)}
+#tour-slide h3{margin:4px 0 14px;font:normal 26px/1.1 var(--serif);letter-spacing:-.5px}
+#tour-slide canvas{width:100%;height:auto;display:block;border-radius:14px}
+.tour-example{text-align:center;background:var(--soft);border-radius:10px;padding:11px 2px;color:var(--green);font-size:14px;font-weight:600;margin-top:10px}
+.tour-options{margin:10px 0 0}
+.tour-options button{flex:1;flex-direction:column;gap:1px;min-height:56px;font-size:14px}
+.tour-options small{font-size:13px;color:inherit}
+.tour-items{background:white;border-radius:14px;padding:4px 16px}
+.tour-items>div{display:flex;align-items:center;gap:10px;font-size:14px;padding:7px 0}
+.tour-items .product-img{width:38px;flex:none}
+.tour-items b{margin-left:auto;white-space:nowrap}
+.tour-items .tour-total{padding:14px 0;border-top:1px solid var(--line);font-size:16px}
+.tour-nav{justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--line)}
+.tour-nav .primary{min-height:44px;font-size:15px}
+@media(max-width:960px){
+  .header-inner:has(#tour-invite:not([hidden])){flex-wrap:wrap;height:auto;row-gap:7px;padding:10px 0}
+  #tour-invite{order:1;flex-basis:100%;justify-content:space-between;border-radius:12px}
+  #tour-invite [data-do=tour]{flex:auto;justify-content:flex-start}
+}
+@media(max-width:480px){
+  #tour-invite button,.tour-example,.tour-options button,.tour-options small{font-size:13px}
+  .tour-options{gap:5px}
+  #tour-slide h3{font-size:23px}
+  #tour-slide p{font-size:14px}
+  .tour-items{padding:4px 10px}
+  .tour-items>div{font-size:13px;gap:6px}
+  .tour-items .product-img{width:30px}
+  .tour-items .tour-total{font-size:14px}
+}

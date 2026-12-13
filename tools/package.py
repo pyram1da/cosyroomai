@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 TMP = ROOT / "tmp"
 FILES = [
-    "products.js", "advice.js", "advice.css",
+    "products.js", "advice.js", "advice.css", "tour.js", "tour.css",
     "scene.js", "studio.js", "report.js", "walk.js", "paint.js", "v2.css", "report.css", "paint.css",
     "README.md", "index.html", "app.css", "app.js", "visual.js", "catalog.js",
     "engine.js", "assets/mark.svg", "assets/example.png", "assets/bedroom.jpg",
